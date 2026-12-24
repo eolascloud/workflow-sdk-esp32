@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
+  "name": "EolasWorkflow",
+  "version": "1.0.0",
+  "description": "Run Eolas workflows from an ESP32: live runs, streamed text, human input, photos, recordings, realtime voice and signed webhooks.",
+  "keywords": ["eolas", "workflow", "ai", "agent", "automation", "websocket", "realtime", "voice", "webhook", "iot"],
+  "homepage": "https://eolas.cloud/docs/live-connections",
+  "repository": { "type": "git", "url": "https://github.com/eolascloud/workflow-sdk-esp32.git" },
+  "license": "MIT",
+  "authors": [{ "name": "Eolas", "url": "https://eolas.cloud", "maintainer": true }],
+  "headers": "EolasWorkflow.h",
+  "frameworks": ["arduino"],
+  "platforms": ["espressif32"],
+  "dependencies": {
+    "bblanchon/ArduinoJson": "^7.2.0"
+  },
+  "export": {
+    "include": ["src", "examples", "library.json", "library.properties", "README.md", "LICENSE"]
+  }
+}
