@@ -81,7 +81,7 @@ The SDK takes care of the access tokens, TLS, reconnecting, the clock (no NTP se
 | [RunWorkflow](examples/RunWorkflow/RunWorkflow.ino) | Start a run, print the agent's text as it is written |
 | [HumanInput](examples/HumanInput/HumanInput.ino) | An approval button: short press yes, long press no |
 | [CameraPhoto](examples/CameraPhoto/CameraPhoto.ino) | Take a photo each time the workflow asks for one |
-| [PushToTalk](examples/PushToTalk/PushToTalk.ino) | Voice assistant with an I2S microphone and amplifier |
+| [PushToTalk](examples/PushToTalk/PushToTalk.ino) | Voice assistant with an I2S microphone and amplifier (ESP32 or S3) |
 | [SensorWebhook](examples/SensorWebhook/SensorWebhook.ino) | Wake up, send a reading, go back to deep sleep |
 
 ## Runs
@@ -179,6 +179,7 @@ EolasWebhookResult result = EolasWorkflow::triggerWebhook(WEBHOOK_URL, inputs, S
 
 - **The secret is in the board's flash**, where someone who has the board can read it. That's fine for boards you keep. For boards you hand out, keep the secret on your server and have it sign tokens: `eolas.setTokenProvider([]() { return fetchTokenFromMyServer(); });` It is called for every connection. [How to sign one](https://eolas.cloud/docs/live-connections#in-the-browser-never-ship-the-secret).
 - **TLS certificates are checked** against the ones built into the Arduino core. Use `setCACert()` for a server with its own certificate authority. `setInsecure()` turns the check off: only for tests.
+- **Treat outputs as untrusted.** An agent's text can contain whatever somebody asked it to write. Check an output before it switches something on, and don't use the name of a file from `onFile` as a path on your SD card.
 - **Allowed origins:** if the node restricts them, add `eolas-esp32`, or set another with `setOrigin()`.
 
 ## Problems

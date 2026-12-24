@@ -352,7 +352,7 @@ WebSocket::Event WebSocket::poll(size_t maxMessage)
       _opcode = _header[0] & 0x0F;
       _controlLength = 0;
       _frameLeft = _header[1] & 0x7F;
-      if (_header[0] & 0x70 || _header[1] & 0x80)
+      if (_header[0] & 0x70 || _header[1] & 0x80 || (_opcode & 0x7) > 2) // 3-7 and 11-15 are reserved
       {
         return fail("The server sent an invalid frame");
       }

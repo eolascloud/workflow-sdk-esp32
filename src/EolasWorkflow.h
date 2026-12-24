@@ -116,7 +116,7 @@ struct EolasFile
 {
   int runId = 0;
   String nodeKey;
-  String name;
+  String name; // chosen by the workflow: don't use it as a path on your SD card
   String mimeType;
   const uint8_t *data = nullptr;
   size_t size = 0;

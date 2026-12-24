@@ -31,6 +31,8 @@ HttpReply httpRequest(const Url &url, const Tls &tls, const char *method, const 
 class WebSocket
 {
 public:
+  static constexpr size_t kEdge = 1024;        // kept from each end of a message that is too large
+
   enum class Event : uint8_t
   {
     None,
@@ -66,7 +68,6 @@ public:
   const String &closeReason() const { return _closeReason; }
 
 private:
-  static constexpr size_t kEdge = 1024;        // kept from each end of a message that is too large
   static constexpr size_t kKeepBuffer = 16384; // larger buffers are freed after use
 
   bool beginFrame(uint8_t opcode, size_t length);

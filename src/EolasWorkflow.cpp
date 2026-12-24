@@ -83,36 +83,80 @@ struct SkippingReader
   }
 };
 
-const char *find(const char *from, const char *end, const char *what)
+// The closing quote of the JSON string that starts at `p`.
+const char *endOfString(const char *p, const char *end)
 {
-  const char *found = std::search(from, end, what, what + strlen(what));
-  return found == end ? nullptr : found;
+  for (const char *from = p; p < end; ++p)
+  {
+    p = static_cast<const char *>(memchr(p, '"', end - p));
+    if (!p)
+    {
+      return nullptr;
+    }
+    const char *slash = p;
+    while (slash > from && slash[-1] == '\\')
+    {
+      --slash;
+    }
+    if ((p - slash) % 2 == 0)
+    {
+      return p;
+    }
+  }
+  return nullptr;
 }
 
-// Finds the text of `"key": "..."`. Quotes inside JSON strings are escaped, so this can't match
-// in the middle of one.
-bool findString(const char *from, const char *end, const char *quotedKey, const char *&valueStart, const char *&valueEnd)
+// Finds the value of a key of the message itself. Steps choose the names inside "outputs", so
+// those must never be taken for the message's own.
+const char *findValue(const char *from, const char *end, const char *key)
 {
-  for (const char *at = find(from, end, quotedKey); at; at = find(at + 1, end, quotedKey))
+  int depth = 0;
+  for (const char *p = from; p < end; ++p)
   {
-    if (at > from && at[-1] == '\\')
+    if (*p == '{' || *p == '[')
     {
-      continue;
+      ++depth;
     }
-    const char *p = at + strlen(quotedKey);
-    while (p < end && (*p == ' ' || *p == ':'))
+    else if (*p == '}' || *p == ']')
     {
-      ++p;
+      --depth;
     }
-    if (p == end || *p != '"')
+    else if (*p == '"')
     {
-      continue;
+      const char *name = p + 1;
+      p = endOfString(name, end);
+      if (!p)
+      {
+        return nullptr;
+      }
+      if (depth != 1 || static_cast<size_t>(p - name) != strlen(key) || memcmp(name, key, p - name) != 0)
+      {
+        continue;
+      }
+      const char *value = p + 1;
+      while (value < end && (*value == ' ' || *value == ':'))
+      {
+        ++value;
+      }
+      if (value > p + 1 && value < end)
+      {
+        return value;
+      }
     }
-    valueStart = p + 1;
-    valueEnd = static_cast<const char *>(memchr(valueStart, '"', end - valueStart));
-    return valueEnd != nullptr;
   }
-  return false;
+  return nullptr;
+}
+
+bool findString(const char *from, const char *end, const char *key, const char *&valueStart, const char *&valueEnd)
+{
+  const char *value = findValue(from, end, key);
+  if (!value || *value != '"')
+  {
+    return false;
+  }
+  valueStart = value + 1;
+  valueEnd = endOfString(valueStart, end);
+  return valueEnd != nullptr;
 }
 
 const char *text(JsonVariantConst value, const char *fallback = "")
@@ -154,6 +198,13 @@ String slice(const char *start, const char *stop)
 String messageHead(const char *type, int runId, const String &nodeKey)
 {
   return String("{\"type\":\"") + type + "\",\"run_id\":" + String(runId) + ",\"node_key\":" + eolas_sdk::jsonQuote(nodeKey);
+}
+
+// Sketches set up their speaker with it, so a rate that can't be right is not passed on.
+uint32_t sampleRateOf(JsonObjectConst message, uint32_t usual)
+{
+  const uint32_t rate = message["sample_rate"] | usual;
+  return rate >= 4000 && rate <= 192000 ? rate : usual;
 }
 
 // Hands PCM or mu-law bytes to `callback` as aligned samples.
@@ -451,10 +502,15 @@ String EolasWorkflow::accessToken(String &error)
 {
   if (_tokenProvider)
   {
-    const String token = _tokenProvider();
+    String token = _tokenProvider();
+    token.trim();
     if (token.length() == 0)
     {
       error = "The token provider returned no access token";
+    }
+    else if (!eolas_sdk::isPlain(token)) // for instance an error page
+    {
+      error = "The token provider returned something that isn't an access token";
     }
     return token;
   }
@@ -757,7 +813,7 @@ void EolasWorkflow::handleMessage(char *textStart, size_t length)
   const char *end = textStart + length;
   const char *blobStart = end;
   const char *blobEnd = end;
-  if (!findString(textStart, end, "\"payload_b64\"", blobStart, blobEnd) && !findString(textStart, end, "\"file_data\"", blobStart, blobEnd))
+  if (!findString(textStart, end, "payload_b64", blobStart, blobEnd) && !findString(textStart, end, "file_data", blobStart, blobEnd))
   {
     blobStart = blobEnd = end;
   }
@@ -872,18 +928,19 @@ void EolasWorkflow::handleMessage(char *textStart, size_t length)
 // files back a second time), but the end of a run must never be missed.
 void EolasWorkflow::handleTruncated(const char *textStart, size_t length, size_t fullSize)
 {
-  const char *end = textStart + length;
+  // What follows the cut can't be told apart from a step's output: only the beginning counts.
+  const char *end = textStart + (fullSize > length ? std::min(length, static_cast<size_t>(eolas_sdk::WebSocket::kEdge)) : length);
   const char *start;
   const char *stop;
-  if (!findString(textStart, end, "\"event\"", start, stop))
+  if (!findString(textStart, end, "event", start, stop))
   {
     return;
   }
   const String event = slice(start, stop);
-  const char *id = find(textStart, end, "\"run_id\":");
-  const int runId = id ? atoi(id + 9) : 0;
-  const char *idWorkflow = find(textStart, end, "\"workflow_id\":");
-  if (!runId || (idWorkflow && atoi(idWorkflow + 14) != _info.workflowId) || !tracks(runId))
+  const char *id = findValue(textStart, end, "run_id");
+  const int runId = id ? atoi(id) : 0;
+  const char *idWorkflow = findValue(textStart, end, "workflow_id");
+  if (!runId || (idWorkflow && atoi(idWorkflow) != _info.workflowId) || !tracks(runId))
   {
     return;
   }
@@ -893,7 +950,7 @@ void EolasWorkflow::handleTruncated(const char *textStart, size_t length, size_t
     EolasResult result;
     result.truncated = true;
     result.status = event == "workflow_cancelled" ? "cancelled" : "completed";
-    if (event == "workflow_completed" && findString(textStart, end, "\"status\"", start, stop))
+    if (event == "workflow_completed" && findString(textStart, end, "status", start, stop))
     {
       result.status = slice(start, stop);
     }
@@ -1026,7 +1083,7 @@ void EolasWorkflow::handleRun(int runId, const char *type, JsonObjectConst messa
   }
   else if (audio && strcmp(nodeType, "tts") == 0) // "node_event", or "node_data" on older servers
   {
-    deliverAudio(text(message["audio_format"]), blob, blobSize, message["sample_rate"] | 22050, _onTtsAudio);
+    deliverAudio(text(message["audio_format"]), blob, blobSize, sampleRateOf(message, 22050), _onTtsAudio);
   }
   else if (strcmp(type, "node_file_preview") == 0)
   {
@@ -1365,7 +1422,7 @@ void EolasRealtime::handle(const char *type, JsonObjectConst message, const uint
   {
     if (strcmp(text(message["stream"]), "audio") == 0)
     {
-      deliverAudio(text(message["audio_format"], "pcm16"), blob, blobSize, message["sample_rate"] | 24000, _onAudio);
+      deliverAudio(text(message["audio_format"], "pcm16"), blob, blobSize, sampleRateOf(message, 24000), _onAudio);
     }
   }
   else if (strcmp(type, "realtime_ready") == 0)

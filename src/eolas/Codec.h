@@ -21,7 +21,10 @@ struct Url
   String authority() const; // host, plus the port when it isn't the default one
 };
 
-// http(s):// and ws(s):// URLs. *.eolas.cloud is always TLS.
+// Without spaces and control characters, which would let a text add lines to a request.
+bool isPlain(const String &text);
+
+// http(s):// and ws(s):// URLs. eolas.cloud and *.eolas.cloud are always TLS.
 Url parseUrl(const String &text);
 
 // The part of a workflow URL after /api/wf-external/ (percent-decoded); empty when it isn't one.

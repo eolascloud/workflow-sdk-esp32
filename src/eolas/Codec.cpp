@@ -40,6 +40,18 @@ int base64Value(char c)
 }
 } // namespace
 
+bool isPlain(const String &text)
+{
+  for (size_t i = 0; i < text.length(); ++i)
+  {
+    if (static_cast<uint8_t>(text[i]) <= ' ' || text[i] == 0x7F)
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
 String Url::authority() const
 {
   return port == (secure ? 443 : 80) ? host : host + ":" + String(static_cast<unsigned int>(port));
@@ -53,6 +65,11 @@ Url parseUrl(const String &input)
   if (text.length() == 0)
   {
     url.error = "The URL is empty";
+    return url;
+  }
+  if (!isPlain(text))
+  {
+    url.error = "The URL has a space or another character that isn't allowed";
     return url;
   }
   const int schemeEnd = text.indexOf("://");
@@ -95,12 +112,12 @@ Url parseUrl(const String &input)
   }
   authority.toLowerCase();
   url.host = authority;
-  if (url.host.length() == 0)
+  if (url.host.length() == 0 || url.host.indexOf("@") >= 0)
   {
-    url.error = "The URL has no host";
+    url.error = "The URL has no valid host";
     return url;
   }
-  if (url.host.endsWith(".eolas.cloud"))
+  if (url.host == "eolas.cloud" || url.host.endsWith(".eolas.cloud"))
   {
     url.secure = true;
   }
@@ -251,17 +268,18 @@ String jsonQuote(const String &text)
 uint32_t parseHttpDate(const String &value)
 {
   // "Tue, 22 Dec 2026 23:23:00 GMT"
-  int day, year, hour, minute, second;
+  int day, year, hour, minute, second; // the widths keep a hostile date from overflowing them
   char monthName[4] = "";
   const int comma = value.indexOf(",");
   if (comma < 0 ||
-      sscanf(value.c_str() + comma + 1, " %d %3s %d %d:%d:%d", &day, monthName, &year, &hour, &minute, &second) != 6)
+      sscanf(value.c_str() + comma + 1, " %2d %3s %4d %2d:%2d:%2d", &day, monthName, &year, &hour, &minute, &second) != 6)
   {
     return 0;
   }
   static const char kMonths[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
   const char *found = strstr(kMonths, monthName);
-  if (!found || strlen(monthName) != 3 || year < 2024 || year > 2105)
+  if (!found || strlen(monthName) != 3 || year < 2024 || year > 2105 || day < 1 || day > 31 ||
+      hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 60)
   {
     return 0;
   }
