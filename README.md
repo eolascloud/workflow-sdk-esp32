@@ -156,7 +156,7 @@ eolas.realtime().commit();   // the user finished: the model answers
 
 ## Tasks
 
-`loop()` must run often, and connecting blocks it for 1–3 seconds. With a display or audio, give the SDK a task of its own instead:
+`loop()` must run often, and connecting blocks it for 1–4 seconds. With a display or audio, give the SDK a task of its own instead:
 
 ```cpp
 eolas.begin(URL, SECRET);

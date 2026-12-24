@@ -5,7 +5,9 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <esp_heap_caps.h>
+#include <esp_idf_version.h>
 #include <esp_system.h>
+#include <esp_task_wdt.h>
 #include <esp_timer.h>
 #include <lwip/netif.h>
 #include <mbedtls/md.h>
@@ -85,6 +87,42 @@ void useBigMemoryForTls()
 #endif
 }
 
+// Checking a certificate chain is seconds of calculations without a pause, and the watchdog restarts
+// the board when a core's idle task doesn't run for 5 seconds. So it doesn't watch them meanwhile.
+// Tasks that a sketch has put under the watchdog itself stay there.
+class LongCalculation
+{
+public:
+  LongCalculation()
+  {
+    for (int core = 0; core < portNUM_PROCESSORS; ++core)
+    {
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0)
+      const TaskHandle_t idle = xTaskGetIdleTaskHandleForCore(core);
+#else
+      const TaskHandle_t idle = xTaskGetIdleTaskHandleForCPU(core);
+#endif
+      const bool watched = idle && esp_task_wdt_status(idle) == ESP_OK && esp_task_wdt_delete(idle) == ESP_OK;
+      _idle[core] = watched ? idle : nullptr;
+    }
+  }
+  ~LongCalculation()
+  {
+    for (const TaskHandle_t idle : _idle)
+    {
+      if (idle)
+      {
+        esp_task_wdt_add(idle);
+      }
+    }
+  }
+  LongCalculation(const LongCalculation &) = delete;
+  LongCalculation &operator=(const LongCalculation &) = delete;
+
+private:
+  TaskHandle_t _idle[portNUM_PROCESSORS];
+};
+
 class TlsTransport : public ClientTransport<WiFiClientSecure>
 {
 public:
@@ -107,6 +145,11 @@ public:
       client.setCACertBundle(eolasCaBundleStart);
 #endif
     }
+  }
+  bool connect(const String &host, uint16_t port, uint32_t timeoutMs) override
+  {
+    const LongCalculation undisturbed;
+    return ClientTransport<WiFiClientSecure>::connect(host, port, timeoutMs);
   }
   String error() override
   {
