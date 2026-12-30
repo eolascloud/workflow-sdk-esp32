@@ -1,6 +1,6 @@
-# Eolas Workflow SDK for the ESP32
+# Eolas Cloud Workflow SDK for the ESP32
 
-Run [Eolas](https://eolas.cloud) workflows from an ESP32: a sensor, an approval button, a camera or a voice assistant. For the Arduino IDE and PlatformIO.
+Run [Eolas Cloud](https://eolas.cloud) workflows from an ESP32: a sensor, an approval button, a camera or a voice assistant. For the Arduino IDE and PlatformIO.
 
 - Start runs and get their results
 - Follow each step, and stream an agent's text as it's written
@@ -43,12 +43,12 @@ Turn it on, and the SDK receives messages of up to 2 MB instead of 48 KB. In the
 
 ## Quick start
 
-**1. Turn on the connection.** In the Eolas app, add a **Workflow SDK** node to your workflow. It needs no edges. Open it and press **Generate Keys**. You get:
+**1. Turn on the connection.** In the Eolas Cloud app, add a **Workflow SDK** node to your workflow. It needs no edges. Open it and press **Generate Keys**. You get:
 
 - a **URL**: `wss://api.eolas.cloud/api/wf-external/<public token>`
 - a **secret**, shown once. It can start runs on your account: see [Security](#security) before you give a board away
 
-No Eolas account yet? [Create your first workflow](https://eolas.cloud/docs/getting-started).
+No Eolas Cloud account yet? [Create your first workflow](https://eolas.cloud/docs/getting-started).
 
 **2. Run it:**
 
@@ -94,7 +94,7 @@ eolas.run(inputs, [](const EolasResult &result) {   // returns at once
 });
 ```
 
-`run()` returns `false` when there is no connection. Otherwise the callback is called once, when the run ends or the connection drops. In the second case the status is `disconnected`: the run goes on in Eolas, but the board can't get its result any more. `cancel(runId)` stops a run.
+`run()` returns `false` when there is no connection. Otherwise the callback is called once, when the run ends or the connection drops. In the second case the status is `disconnected`: the run goes on in Eolas Cloud, but the board can't get its result any more. `cancel(runId)` stops a run.
 
 By default a board sees and controls **only the runs it starts**. For a dashboard, or a button that approves runs started elsewhere, call `watchAllRuns()` before `begin()`.
 
@@ -130,13 +130,13 @@ eolas.onInput([](const EolasInput &input) {
 });
 
 eolas.onListen([](const EolasListen &listen) {
-  eolas.answerAudio(listen, samples, count, 16000);    // 16-bit mono PCM; Eolas transcribes it
+  eolas.answerAudio(listen, samples, count, 16000);    // 16-bit mono PCM; Eolas Cloud transcribes it
 });
 ```
 
 You can keep a copy of `input` and answer later, for example when a button is pressed. When `tts.requireConfirmation` is set, call `eolas.confirm(tts)` once the audio has played.
 
-**Cameras:** the `look` function of the Eolas workflow is only offered to boards that say they have one. Start the run with `inputs["camera"] = true`.
+**Cameras:** the `look` function of the Eolas Cloud workflow is only offered to boards that say they have one. Start the run with `inputs["camera"] = true`.
 
 ## Realtime voice
 
@@ -151,7 +151,7 @@ eolas.realtime().commit();   // the user finished: the model answers
 
 - Audio is compact by default (16 kHz mu-law, about 21 KB/s), because an ESP32 often can't keep up with 24 kHz PCM. The SDK converts it. `start(EolasRealtime::Format::Full)` asks for 24 kHz.
 - Some models notice by themselves when the user stops talking. When `providerTurns()` is true, stream the microphone all the time and don't call `commit()`, `clear()` or `interrupt()`.
-- `speaksFirst()` is true when the step is set to speak first: show that it is getting ready until `onAudio` brings the greeting.
+- `speaksFirst()` is true when the step is set to speak first: show that it is getting ready until `onAudio` brings the greeting. Start the run with the input `speak_first` set to `false` when the person is already talking, after a wake word for example: that run has no greeting.
 - Also: `sendText()`, `interrupt(playedMs)`, `clear()`, `end()`, `onTranscript`, `onSpeechStarted`, `onReplyStarted`, `onReplyEnded`, `onTool`, `onEnd`.
 
 ## Tasks
@@ -173,7 +173,7 @@ For a sensor that sleeps between readings, one request is cheaper than a live co
 EolasWebhookResult result = EolasWorkflow::triggerWebhook(WEBHOOK_URL, inputs, SIGNING_SECRET);
 ```
 
-`SIGNING_SECRET` is only needed when the webhook requires signed requests (Eolas format).
+`SIGNING_SECRET` is only needed when the webhook requires signed requests (Eolas Cloud format).
 
 ## Security
 
@@ -187,13 +187,13 @@ EolasWebhookResult result = EolasWorkflow::triggerWebhook(WEBHOOK_URL, inputs, S
 `onError` says in plain words what is wrong, and `lastError()` returns the last message. Print them first:
 
 ```cpp
-eolas.onError([](const String &message) { Serial.println("Eolas: " + message); });
+eolas.onError([](const String &message) { Serial.println("Eolas Cloud: " + message); });
 ```
 
 | Problem | Try this |
 |---|---|
 | Nothing happens | `loop()` must run often: no long `delay()`. Or call `startTask()` |
-| "Eolas refused the secret" | Copy the URL and the secret again, or press **Generate Keys** for new ones |
+| "Eolas Cloud refused the secret" | Copy the URL and the secret again, or press **Generate Keys** for new ones |
 | "No workflow has this URL" | Copy the whole URL from the Workflow SDK node |
 | "Cannot reach …" | Check the Wi-Fi. An ESP32 only uses 2.4 GHz networks |
 | "Memory allocation failed" | TLS needs memory: see [Limits](#limits), or use a board with PSRAM |

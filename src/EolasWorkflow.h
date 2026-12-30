@@ -1,8 +1,8 @@
 #pragma once
 
-// Eolas workflow SDK for the ESP32 (Arduino framework).
+// Eolas Cloud workflow SDK for the ESP32 (Arduino framework).
 //
-// Connects a board to the "Workflow SDK" node of an Eolas workflow: start runs, follow them live,
+// Connects a board to the "Workflow SDK" node of an Eolas Cloud workflow: start runs, follow them live,
 // answer questions, send photos and recordings, and hold realtime voice conversations.
 //
 //   EolasWorkflow eolas;
@@ -54,7 +54,7 @@ struct EolasResult
 {
   int runId = 0;
   // "completed", "failed", "cancelled", "disconnected" (the connection was lost: the run goes on in
-  // Eolas, but its result can't reach this board) or "timeout" (runAndWait() gave up waiting).
+  // Eolas Cloud, but its result can't reach this board) or "timeout" (runAndWait() gave up waiting).
   String status;
   String finalOutput; // the output of the last step that produced one
   String error;
@@ -325,7 +325,7 @@ public:
   // ── Webhooks ──────────────────────────────────────────────────────────────
 
   // Starts a run with one HTTPS request and doesn't wait for it: right for a sensor that sleeps
-  // between readings. `signingSecret`: when the webhook requires signed requests (Eolas format).
+  // between readings. `signingSecret`: when the webhook requires signed requests (Eolas Cloud format).
   static EolasWebhookResult triggerWebhook(const String &url, const JsonDocument &inputs, const String &signingSecret = String(),
                                            const EolasTls &tls = EolasTls());
 

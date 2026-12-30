@@ -1,6 +1,6 @@
 // Gives a workflow eyes. Each time a run asks for a file, the board takes a photo and sends it.
 //
-// Works with a Files step set to "ask the user", and with the `look` function of the Eolas
+// Works with a Files step set to "ask the user", and with the `look` function of the Eolas Cloud
 // workflow: that one is only offered to boards that say they have a camera, which is what the
 // "camera" input below does.
 //
@@ -101,7 +101,7 @@ void setup()
                     eolas.answerFiles(input, nullptr, 0); // go on without it
                   }
                 });
-  eolas.onError([](const String &message) { Serial.println("Eolas: " + message); });
+  eolas.onError([](const String &message) { Serial.println("Eolas Cloud: " + message); });
   eolas.begin(WORKFLOW_URL, WORKFLOW_SECRET);
 }
 

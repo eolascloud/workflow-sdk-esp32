@@ -472,7 +472,7 @@ void EolasWorkflow::step()
     }
     return;
   }
-  failRuns(true, "failed", "Eolas did not start the run in time");
+  failRuns(true, "failed", "Eolas Cloud did not start the run in time");
   const uint64_t received = _socket->lastReceivedMs();
   if (now - received > kSilenceTimeoutMs)
   {
@@ -579,10 +579,10 @@ void EolasWorkflow::refused(const eolas_sdk::HttpReply &reply)
       retry(reply.error);
       break;
     case 401:
-      retry("Eolas refused the secret: copy the URL and the secret again, or generate new keys in the Workflow SDK node");
+      retry("Eolas Cloud refused the secret: copy the URL and the secret again, or generate new keys in the Workflow SDK node");
       break;
     case 403:
-      retry("Eolas refused the connection: " + reason);
+      retry("Eolas Cloud refused the connection: " + reason);
       break;
     case 404:
       retry("No workflow has this URL: copy it again from the Workflow SDK node");
@@ -590,7 +590,7 @@ void EolasWorkflow::refused(const eolas_sdk::HttpReply &reply)
     case 502:
     case 503:
     case 504:
-      retry("Eolas can't be reached right now");
+      retry("Eolas Cloud can't be reached right now");
       break;
     case 400:
     case 426: // the check over HTTP passed, so only the connection itself failed
@@ -703,7 +703,7 @@ EolasResult EolasWorkflow::runAndWait(const JsonDocument &inputs, uint32_t timeo
     delay(2);
   }
   failure.status = "timeout";
-  failure.error = sent ? String("The run did not finish in time") : "Not connected to Eolas: " + lastError();
+  failure.error = sent ? String("The run did not finish in time") : "Not connected to Eolas Cloud: " + lastError();
   return failure;
 }
 

@@ -30,6 +30,8 @@ namespace eolas_sdk
 {
 namespace
 {
+constexpr unsigned long kHandshakeSeconds = 20; // a slow chip needs about four for the server's certificates
+
 template <typename ClientType>
 class ClientTransport : public Transport
 {
@@ -149,6 +151,7 @@ public:
   bool connect(const String &host, uint16_t port, uint32_t timeoutMs) override
   {
     const LongCalculation undisturbed;
+    client.setHandshakeTimeout(kHandshakeSeconds); // the core waits two minutes for an answer that got lost
     return ClientTransport<WiFiClientSecure>::connect(host, port, timeoutMs);
   }
   String error() override
@@ -222,7 +225,7 @@ void bigFree(void *pointer)
 #if MBEDTLS_VERSION_MAJOR >= 4
 void hmacSha256(const uint8_t *key, size_t keyLength, const uint8_t *data, size_t length, uint8_t out[32])
 {
-  memset(out, 0, 32); // if anything fails, a signature that Eolas refuses
+  memset(out, 0, 32); // if anything fails, a signature that Eolas Cloud refuses
   psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
   psa_set_key_type(&attributes, PSA_KEY_TYPE_HMAC);
   psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_SIGN_MESSAGE);

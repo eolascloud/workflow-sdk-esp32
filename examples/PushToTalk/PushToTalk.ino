@@ -94,7 +94,7 @@ void setup()
   eolas.onConnected([](const EolasInfo &info) { eolas.run(); });
   eolas.onFinished([](const EolasResult &result)
                    { Serial.printf("Run %s %s\n", result.status.c_str(), result.error.c_str()); });
-  eolas.onError([](const String &message) { Serial.println("Eolas: " + message); });
+  eolas.onError([](const String &message) { Serial.println("Eolas Cloud: " + message); });
 
   eolas.onRealtime([](EolasRealtime &session) { session.start(); });
   eolas.realtime().onReady([]() { Serial.println("Hold the button and talk"); });

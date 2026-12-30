@@ -62,7 +62,7 @@ void setup()
                        digitalWrite(LED, LOW);
                      }
                    });
-  eolas.onError([](const String &message) { Serial.println("Eolas: " + message); });
+  eolas.onError([](const String &message) { Serial.println("Eolas Cloud: " + message); });
   eolas.watchAllRuns();
   eolas.begin(WORKFLOW_URL, WORKFLOW_SECRET);
 }

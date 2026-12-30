@@ -1,8 +1,8 @@
 // Wakes up every 15 minutes, starts a workflow with a reading, and goes back to deep sleep.
 // It uses the workflow's webhook rather than a live connection, so it's awake for a few seconds.
 //
-// In Eolas: open the workflow, choose Edit and press Generate Webhook URL. If you turn on signed
-// requests (Eolas format), set SIGNING_SECRET too.
+// In Eolas Cloud: open the workflow, choose Edit and press Generate Webhook URL. If you turn on signed
+// requests (Eolas Cloud format), set SIGNING_SECRET too.
 
 #include <EolasWorkflow.h>
 #include <WiFi.h>

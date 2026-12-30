@@ -1,7 +1,7 @@
 // Runs a workflow when the board starts, and again each time you press the BOOT button.
 // Prints every step, the agent's text as it is written, and the result.
 //
-// In Eolas: add a "Workflow SDK" node to the workflow, open it and press Generate Keys.
+// In Eolas Cloud: add a "Workflow SDK" node to the workflow, open it and press Generate Keys.
 
 #include <EolasWorkflow.h>
 #include <WiFi.h>
@@ -38,7 +38,7 @@ void setup()
                       Serial.printf("Connected to \"%s\"\n", info.title.c_str());
                       startRun();
                     });
-  eolas.onError([](const String &message) { Serial.println("Eolas: " + message); });
+  eolas.onError([](const String &message) { Serial.println("Eolas Cloud: " + message); });
   eolas.onStep([](const EolasStep &step) { Serial.printf("[%s] %s\n", step.key.c_str(), step.status.c_str()); });
   eolas.onText([](int runId, const String &nodeKey, const String &delta) { Serial.print(delta); });
   eolas.begin(WORKFLOW_URL, WORKFLOW_SECRET);
