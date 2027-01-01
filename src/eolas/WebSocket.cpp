@@ -2,7 +2,7 @@
 
 namespace eolas_sdk
 {
-const char kUserAgent[] = "eolas-workflow-sdk-esp32/1.0.0";
+const char kUserAgent[] = "eolas-workflow-sdk-esp32/1.0.1";
 
 namespace
 {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
   "name": "EolasWorkflow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Run Eolas Cloud workflows from an ESP32: live runs, streamed text, human input, photos, recordings, realtime voice and signed webhooks.",
   "keywords": ["eolas", "workflow", "ai", "agent", "automation", "websocket", "realtime", "voice", "webhook", "iot"],
   "homepage": "https://eolas.cloud/docs/live-connections",
